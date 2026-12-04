@@ -1,0 +1,20 @@
+{% extends 'community/base.html' %}
+{% block content %}
+<div class="formcard">
+    <span class="eyebrow">STUDYHUB</span>
+    <h1>{{ heading }}</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        {% if heading == 'Edit profile' %}
+            <div class="notice">
+                <strong>Profile photo</strong>
+                <p class="muted">Choose an image in the Avatar field above. It will appear on your profile.</p>
+                <strong>Live GPS sharing</strong>
+                <p class="muted">Enable Share location to let accepted friends see your latest location. Your browser will ask for GPS permission when you visit your profile. Disable it here to stop sharing and erase stored coordinates.</p>
+            </div>
+        {% endif %}
+        <button class="button" type="submit">Save and continue</button>
+    </form>
+</div>
+{% endblock %}

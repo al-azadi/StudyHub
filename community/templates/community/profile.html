@@ -1,0 +1,34 @@
+{% extends 'community/base.html' %}{% block content %}
+<section class="profilehero">
+  {% if person.profile.avatar %}<img class="profile-photo" src="{{ person.profile.avatar.url }}" alt="{{ person.username }} profile photo">{% else %}<div class="avatar">{{ person.username|first|upper }}</div>{% endif %}
+  <div><h1>@{{ person.username }}</h1><p>{{ person.profile.bio }}</p>
+    {% if person.profile.website %}<a href="{{ person.profile.website }}" target="_blank" rel="noopener">Website ↗</a>{% endif %}
+    {% if person.profile.share_location and can_view_location %}
+      {% if person.profile.latitude and person.profile.longitude %}
+        <p class="location-status">⌖ Live location shared with friends{% if person.profile.location_updated %} · updated {{ person.profile.location_updated|date:"M j, H:i" }}{% endif %}</p>
+        <a href="https://www.openstreetmap.org/?mlat={{ person.profile.latitude }}&mlon={{ person.profile.longitude }}#map=16/{{ person.profile.latitude }}/{{ person.profile.longitude }}" target="_blank" rel="noopener">View shared location on map ↗</a>
+      {% elif person == user %}<p class="muted">Location sharing is enabled. Waiting for GPS permission and a location fix…</p>{% endif %}
+    {% elif person.profile.share_location and person != user and not can_view_location %}<p class="muted">⌖ Location is visible to accepted friends only.</p>{% endif %}
+  </div>
+  {% if person == user %}<div class="push"><a class="button" href="{% url 'edit_profile' %}">Edit profile</a></div>
+  {% elif person != user %}<div class="push">{% if relation and relation.status == 'accepted' %}<span class="tag">Friends</span>{% elif relation and relation.sender == user %}<span class="tag">Request sent</span>{% elif relation and relation.receiver == user %}<span class="tag">Request received</span>{% else %}<form method="post" action="{% url 'friend_request' person.username %}">{% csrf_token %}<button class="button">＋ Add friend</button></form>{% endif %}<a href="{% url 'chat' person.username %}">Message</a></div>{% endif %}
+</section>
+{% if person == user and person.profile.share_location %}
+<div class="panel" id="gps-panel" data-endpoint="{% url 'update_live_location' %}"><strong>Live GPS sharing is ON</strong><p class="muted" id="gps-status">Requesting your browser's location permission… Keep this page open to update your shared location.</p><small>Your coordinates are shared only with accepted friends. You can turn sharing off anytime in Profile settings.</small></div>
+<script>
+(() => {
+ const panel=document.getElementById('gps-panel'); const status=document.getElementById('gps-status');
+ if(!navigator.geolocation){status.textContent='GPS is not supported by this browser.';return;}
+ const csrf=(document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))||'').split('=')[1]||'';
+ let lastSent=0;
+ navigator.geolocation.watchPosition(async pos=>{
+   const now=Date.now(); if(now-lastSent<15000)return; lastSent=now;
+   const data=new URLSearchParams({latitude:pos.coords.latitude,longitude:pos.coords.longitude});
+   try { const response=await fetch(panel.dataset.endpoint,{method:'POST',headers:{'X-CSRFToken':decodeURIComponent(csrf),'Content-Type':'application/x-www-form-urlencoded'},body:data}); const result=await response.json();
+     status.textContent=result.ok?'GPS active · your location is being updated for accepted friends.':'Could not share GPS: '+(result.error||'server error');
+   } catch(e){status.textContent='Could not send GPS update. Check your connection.';}
+ },err=>{status.textContent=err.code===1?'Location permission was denied. Allow location access in your browser settings.':err.code===2?'Your current location is unavailable. Try again outdoors.':'GPS request timed out. Waiting for another fix.';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+})();
+</script>
+{% endif %}
+<h2>Posts</h2>{% for p in posts %}<article class="post"><div class="postbody"><h3><a href="{% url 'post' p.pk %}">{{ p.title }}</a></h3><p>{{ p.body|truncatechars:200 }}</p></div></article>{% empty %}<p class="muted">No posts yet.</p>{% endfor %}{% endblock %}

@@ -1,0 +1,1 @@
+{% extends 'community/base.html' %}{% block content %}<h1>Messages</h1><section class="panel">{% for p in people %}<p><a href="{% url 'chat' p.username %}">@{{ p.username }} → Open conversation</a></p>{% empty %}<p class="muted">No conversations yet. Visit a member profile to start chatting.</p>{% endfor %}</section>{% endblock %}

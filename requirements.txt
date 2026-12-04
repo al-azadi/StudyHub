@@ -1,0 +1,4 @@
+Django>=5.2,<5.3
+Pillow>=11.0
+python-dotenv>=1.0
+mysqlclient>=2.2; platform_system != "Windows"
